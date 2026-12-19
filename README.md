@@ -124,14 +124,6 @@ The pages call these routes using `fetch()`. All responses are JSON.
 | PUT | `/api/complaints/<id>` | Update status and resolution |
 | DELETE | `/api/complaints/<id>` | Delete a complaint |
 
-## How the pieces connect (useful for the viva)
-
-1. The browser opens a page, e.g. `/consumers`. Flask returns the HTML from `templates/`.
-2. The page's JavaScript calls `fetch("/api/consumers")`.
-3. The route in `app.py` validates the input and calls a function in `database.py`.
-4. That function runs a parameterised SQL query through `mysql-connector-python` and returns rows.
-5. Flask sends the rows back as JSON and the JavaScript draws the table.
-
 ## Possible improvements
 
 - User login for staff (admin / clerk roles)
