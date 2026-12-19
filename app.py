@@ -346,4 +346,10 @@ def api_delete_complaint(complaint_id):
 # ===============================================================
 
 if __name__ == "__main__":
+    try:
+        db.setup_database()      # creates the database the first time
+    except Exception as error:
+        print("\nCould not set up the database:", error)
+        print("Check that MySQL is running and the password in database.py is correct.")
+        raise SystemExit(1)
     app.run(debug=True)

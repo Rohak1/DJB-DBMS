@@ -88,11 +88,7 @@ Full details are in [`requirements.md`](requirements.md). In short:
    pip install -r requirements.txt
    ```
 3. Put your MySQL root password in `DB_CONFIG` inside `database.py`.
-4. Create the database (Command Prompt):
-   ```
-   mysql -u root -p < database\delhi_jal_board.sql
-   ```
-   (or run the file from MySQL Workbench).
+4. The database is created automatically the first time you start the app. (To reset it to the sample data, run `database/delhi_jal_board.sql` from MySQL Workbench.)
 5. Start the app:
    ```
    python app.py
@@ -123,6 +119,14 @@ The pages call these routes using `fetch()`. All responses are JSON.
 | POST | `/api/complaints` | Register a complaint |
 | PUT | `/api/complaints/<id>` | Update status and resolution |
 | DELETE | `/api/complaints/<id>` | Delete a complaint |
+
+## How the pieces connect (useful for the viva)
+
+1. The browser opens a page, e.g. `/consumers`. Flask returns the HTML from `templates/`.
+2. The page's JavaScript calls `fetch("/api/consumers")`.
+3. The route in `app.py` validates the input and calls a function in `database.py`.
+4. That function runs a parameterised SQL query through `mysql-connector-python` and returns rows.
+5. Flask sends the rows back as JSON and the JavaScript draws the table.
 
 ## Possible improvements
 

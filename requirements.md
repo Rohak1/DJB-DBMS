@@ -89,6 +89,10 @@ DB_CONFIG = {
 
 ## 4. Initialise the database
 
+**The easy way:** you can skip this step. When you start the app with `python app.py` (Step 5), it creates the `delhi_jal_board` database, the tables and the sample data automatically if they do not exist yet. If they already exist, nothing is changed. You only need the correct password in `database.py` and MySQL running.
+
+**Manual way** (optional, or to reset the data):
+
 The file `database/delhi_jal_board.sql` creates the database `delhi_jal_board`, all five tables and the sample records.
 
 > **Warning:** running this file again deletes the existing tables and restores the original sample data.

@@ -7,6 +7,7 @@ app.py only calls these functions, so the SQL stays in one place.
 
 import datetime
 import decimal
+import os
 
 import mysql.connector
 
@@ -16,13 +17,55 @@ import mysql.connector
 DB_CONFIG = {
     "host": "localhost",
     "user": "root",
-    "password": "your_mysql_password",
+    "password": "password",
     "database": "delhi_jal_board",
 }
+
+# Path of the SQL script that creates the tables and sample data
+SQL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "database", "delhi_jal_board.sql")
 
 # Simple tariff used to calculate bills (fictional, for the project only)
 FIXED_CHARGE = 100
 RATE_PER_KL = {"Domestic": 12, "Commercial": 35, "Industrial": 50}
+
+
+# ===============================================================
+# First-time set-up
+# ===============================================================
+
+def setup_database():
+    """Create the database, tables and sample data if they do not exist yet.
+
+    If the 'consumers' table is already there, nothing is changed,
+    so your existing records are safe.
+    """
+    config = dict(DB_CONFIG)
+    database_name = config.pop("database")
+
+    conn = mysql.connector.connect(**config)      # connect without choosing a database
+    cursor = conn.cursor()
+    try:
+        cursor.execute("CREATE DATABASE IF NOT EXISTS " + database_name)
+        cursor.execute("USE " + database_name)
+        cursor.execute("SHOW TABLES LIKE 'consumers'")
+        if cursor.fetchone() is not None:
+            return False                           # already set up
+
+        print("Setting up the database for the first time...")
+        with open(SQL_FILE, encoding="utf-8") as f:
+            lines = f.readlines()
+        # remove comment lines and comments at the end of a line
+        script = "".join(line.split("--")[0] + "\n" for line in lines)
+        for statement in script.split(";"):
+            if statement.strip():
+                cursor.execute(statement)
+        conn.commit()
+        print("Database created with sample data.")
+        return True
+    finally:
+        cursor.close()
+        conn.close()
 
 
 # ===============================================================
