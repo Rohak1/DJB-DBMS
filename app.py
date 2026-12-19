@@ -1,355 +1,155 @@
-"""
-app.py
-------
-Flask application for the Delhi Jal Board DBMS.
-
-Page routes   -> show the HTML pages (templates/)
-/api/ routes  -> the JavaScript on each page calls these and gets JSON back.
-All database work is done by the functions in database.py.
-"""
-
-import datetime
-import re
-
+from flask import Flask, render_template, request, redirect, url_for, flash
 import mysql.connector
-from flask import Flask, jsonify, render_template, request
-
-import database as db
+from datetime import date
 
 app = Flask(__name__)
+app.secret_key = "djb-school-project"
 
-CONNECTION_TYPES = ["Domestic", "Commercial", "Industrial"]
-CONNECTION_STATUSES = ["Active", "Inactive", "Disconnected"]
-METER_TYPES = ["Mechanical", "Digital", "Smart"]
-PAYMENT_MODES = ["UPI", "Cash", "Net Banking", "Card", "Cheque"]
-COMPLAINT_CATEGORIES = ["Water Leakage", "Low Pressure", "Contaminated Water",
-                        "No Water Supply", "Billing Issue", "Meter Problem", "Other"]
-COMPLAINT_STATUSES = ["Open", "In Progress", "Resolved"]
+# Change this password to your MySQL password.
+DB_CONFIG = {"host": "localhost", "user": "root", "password": "password", "database": "delhi_jal_board"}
 
 
-# ===============================================================
-# Pages
-# ===============================================================
+def connect_db():
+    return mysql.connector.connect(**DB_CONFIG)
 
-@app.route("/")
+
+def get_rows(sql, values=()):
+    con = connect_db()
+    cur = con.cursor(dictionary=True)
+    cur.execute(sql, values)
+    rows = cur.fetchall()
+    cur.close()
+    con.close()
+    return rows
+
+
+def run_sql(sql, values=()):
+    con = connect_db()
+    cur = con.cursor()
+    cur.execute(sql, values)
+    con.commit()
+    new_id = cur.lastrowid
+    cur.close()
+    con.close()
+    return new_id
+
+
+@app.route('/')
 def index():
-    return render_template("index.html")
-
-
-@app.route("/consumers")
-def consumers_page():
-    return render_template("consumers.html", types=CONNECTION_TYPES,
-                           statuses=CONNECTION_STATUSES, meters=METER_TYPES)
-
-
-@app.route("/bills")
-def bills_page():
-    return render_template("bills.html")
-
-
-@app.route("/payments")
-def payments_page():
-    return render_template("payments.html", modes=PAYMENT_MODES)
-
-
-@app.route("/complaints")
-def complaints_page():
-    return render_template("complaints.html", categories=COMPLAINT_CATEGORIES,
-                           statuses=COMPLAINT_STATUSES)
-
-
-# ===============================================================
-# Error handling (every error is sent to the browser as JSON)
-# ===============================================================
-
-@app.errorhandler(ValueError)
-def handle_value_error(error):
-    return jsonify({"error": str(error)}), 400
-
-
-@app.errorhandler(mysql.connector.Error)
-def handle_database_error(error):
-    code = getattr(error, "errno", None)
-    if code == 1062:
-        message = "This value already exists (for example a duplicate meter number or reference)."
-    elif code == 1452:
-        message = "The related record does not exist."
-    elif code == 3819:
-        message = "The values entered break a database rule. Please check them."
-    elif code in (1045, 2003, 1049):
-        message = "Cannot connect to MySQL. Check the settings in database.py and make sure the database is created."
-    else:
-        message = "Database error: " + str(error)
-    # 1062, 1452 and 3819 are mistakes in the data entered, the rest are server problems
-    status_code = 400 if code in (1062, 1452, 3819) else 500
-    return jsonify({"error": message}), status_code
-
-
-# ===============================================================
-# Validation helpers
-# ===============================================================
-
-def get_json():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        raise ValueError("Invalid request data.")
-    return data
-
-
-def text(data, key):
-    """Read a field from the request as trimmed text."""
-    value = data.get(key)
-    if value is None:
-        return ""
-    return str(value).strip()
-
-
-def whole_number(data, key, label):
-    value = text(data, key)
-    if not value.isdigit():
-        raise ValueError(label + " must be a whole number.")
-    return int(value)
-
-
-def check_date(value, label):
-    try:
-        datetime.datetime.strptime(value, "%Y-%m-%d")
-    except ValueError:
-        raise ValueError(label + " must be a valid date.")
-
-
-def read_consumer(data, is_new):
-    """Validate the consumer form and return a clean dictionary."""
-    consumer = {
-        "full_name": text(data, "full_name"),
-        "address": text(data, "address"),
-        "locality": text(data, "locality"),
-        "contact_number": text(data, "contact_number"),
-        "email": text(data, "email"),
-        "connection_type": text(data, "connection_type"),
-        "connection_date": text(data, "connection_date"),
-        "connection_status": text(data, "connection_status"),
+    stats = {
+        "consumers": get_rows("SELECT COUNT(*) AS n FROM consumers")[0]["n"],
+        "bills": get_rows("SELECT COUNT(*) AS n FROM bills")[0]["n"],
+        "pending": get_rows("SELECT COUNT(*) AS n FROM bills WHERE payment_status != 'Paid'")[0]["n"],
+        "complaints": get_rows("SELECT COUNT(*) AS n FROM complaints WHERE complaint_status != 'Resolved'")[0]["n"]
     }
-    if len(consumer["full_name"]) < 3:
-        raise ValueError("Full name must have at least 3 characters.")
-    if not consumer["address"]:
-        raise ValueError("Address is required.")
-    if not consumer["locality"]:
-        raise ValueError("Locality is required.")
-    if not re.fullmatch(r"[0-9]{10}", consumer["contact_number"]):
-        raise ValueError("Contact number must be exactly 10 digits.")
-    if consumer["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", consumer["email"]):
-        raise ValueError("Email address is not valid.")
-    if consumer["connection_type"] not in CONNECTION_TYPES:
-        raise ValueError("Select a valid connection type.")
-    if consumer["connection_status"] not in CONNECTION_STATUSES:
-        raise ValueError("Select a valid connection status.")
-    check_date(consumer["connection_date"], "Connection date")
-    if consumer["connection_date"] > str(datetime.date.today()):
-        raise ValueError("Connection date cannot be in the future.")
-
-    if is_new:
-        consumer["meter_number"] = text(data, "meter_number")
-        consumer["meter_type"] = text(data, "meter_type")
-        if not consumer["meter_number"]:
-            raise ValueError("Meter number is required.")
-        if consumer["meter_type"] not in METER_TYPES:
-            raise ValueError("Select a valid meter type.")
-    return consumer
+    recent = get_rows("SELECT b.bill_id, c.full_name, b.amount_due, b.payment_status FROM bills b JOIN consumers c ON b.consumer_id=c.consumer_id ORDER BY b.bill_id DESC LIMIT 6")
+    return render_template('index.html', stats=stats, recent=recent)
 
 
-# ===============================================================
-# API: dashboard
-# ===============================================================
-
-@app.route("/api/dashboard")
-def api_dashboard():
-    return jsonify(db.get_dashboard())
-
-
-# ===============================================================
-# API: consumers
-# ===============================================================
-
-@app.route("/api/consumers", methods=["GET"])
-def api_get_consumers():
-    rows = db.get_consumers(
-        request.args.get("search", "").strip(),
-        request.args.get("locality", ""),
-        request.args.get("status", ""),
-        request.args.get("type", ""))
-    return jsonify(rows)
+@app.route('/consumers', methods=['GET', 'POST'])
+def consumers_page():
+    if request.method == 'POST':
+        f = request.form
+        if not f.get('full_name') or not f.get('address') or not f.get('locality') or len(f.get('contact_number','')) != 10:
+            flash('Enter the name, address, locality and a 10-digit contact number.', 'error')
+        else:
+            con = connect_db(); cur = con.cursor()
+            cur.execute("INSERT INTO consumers (full_name,address,locality,contact_number,email,connection_type,connection_date,connection_status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", (f['full_name'],f['address'],f['locality'],f['contact_number'],f.get('email') or None,f['connection_type'],f['connection_date'],f['connection_status']))
+            cid = cur.lastrowid
+            cur.execute("INSERT INTO water_connections (consumer_id,meter_number,meter_type,installation_date,connection_status) VALUES (%s,%s,%s,%s,%s)", (cid,f['meter_number'],f['meter_type'],f['connection_date'],f['connection_status']))
+            con.commit(); cur.close(); con.close()
+            flash('Consumer added successfully.')
+        return redirect(url_for('consumers_page'))
+    search = request.args.get('search','').strip()
+    sql = "SELECT c.*, w.meter_number FROM consumers c LEFT JOIN water_connections w ON c.consumer_id=w.consumer_id WHERE c.full_name LIKE %s OR c.locality LIKE %s OR c.contact_number LIKE %s OR CAST(c.consumer_id AS CHAR) LIKE %s ORDER BY c.consumer_id"
+    like = '%' + search + '%'
+    consumers = get_rows(sql, (like,like,like,like))
+    return render_template('consumers.html', consumers=consumers, search=search)
 
 
-@app.route("/api/localities")
-def api_localities():
-    return jsonify(db.get_localities())
+@app.route('/consumer/<int:consumer_id>', methods=['GET','POST'])
+def consumer_edit(consumer_id):
+    if request.method == 'POST':
+        f=request.form
+        run_sql("UPDATE consumers SET full_name=%s,address=%s,locality=%s,contact_number=%s,email=%s,connection_type=%s,connection_date=%s,connection_status=%s WHERE consumer_id=%s", (f['full_name'],f['address'],f['locality'],f['contact_number'],f.get('email') or None,f['connection_type'],f['connection_date'],f['connection_status'],consumer_id))
+        run_sql("UPDATE water_connections SET connection_status=%s WHERE consumer_id=%s", (f['connection_status'], consumer_id))
+        flash('Consumer details updated.')
+        return redirect(url_for('consumers_page'))
+    consumer=get_rows("SELECT c.*,w.meter_number,w.meter_type FROM consumers c LEFT JOIN water_connections w ON c.consumer_id=w.consumer_id WHERE c.consumer_id=%s",(consumer_id,))
+    if not consumer: flash('Consumer not found.','error'); return redirect(url_for('consumers_page'))
+    return render_template('consumer_edit.html', c=consumer[0])
 
 
-@app.route("/api/consumers/<int:consumer_id>", methods=["GET"])
-def api_get_consumer(consumer_id):
-    consumer = db.get_consumer_details(consumer_id)
-    if consumer is None:
-        return jsonify({"error": "Consumer not found."}), 404
-    return jsonify(consumer)
+@app.route('/consumer/<int:consumer_id>/delete', methods=['POST'])
+def consumer_delete(consumer_id):
+    run_sql("DELETE FROM consumers WHERE consumer_id=%s",(consumer_id,))
+    flash('Consumer and linked records deleted.')
+    return redirect(url_for('consumers_page'))
 
 
-@app.route("/api/consumers", methods=["POST"])
-def api_add_consumer():
-    consumer = read_consumer(get_json(), is_new=True)
-    new_id = db.add_consumer(consumer)
-    return jsonify({"message": "Consumer registered with ID %d." % new_id, "id": new_id}), 201
+@app.route('/bills', methods=['GET','POST'])
+def bills_page():
+    if request.method == 'POST':
+        f=request.form
+        previous=int(f.get('previous_reading') or 0); current=int(f.get('current_reading') or 0)
+        if current < previous:
+            flash('Current reading cannot be less than previous reading.','error')
+        else:
+            person=get_rows("SELECT c.consumer_id,c.connection_type,w.connection_id FROM consumers c JOIN water_connections w ON c.consumer_id=w.consumer_id WHERE c.consumer_id=%s",(f['consumer_id'],))
+            if person:
+                rate={'Domestic':12,'Commercial':35,'Industrial':50}[person[0]['connection_type']]
+                amount=100+(current-previous)*rate
+                run_sql("INSERT INTO bills (consumer_id,connection_id,billing_month,previous_reading,current_reading,water_consumption,amount_due,due_date,payment_status) VALUES (%s,%s,%s,%s,%s,%s,%s,DATE_ADD(STR_TO_DATE(CONCAT(%s,'-01'),'%Y-%m-%d'), INTERVAL 19 DAY),'Pending')",(f['consumer_id'],person[0]['connection_id'],f['billing_month'],previous,current,current-previous,amount,f['billing_month']))
+                flash('Bill generated successfully.')
+            else: flash('Consumer ID not found.','error')
+        return redirect(url_for('bills_page'))
+    search=request.args.get('search','').strip(); status=request.args.get('status','')
+    bills=get_rows("SELECT b.*,c.full_name FROM bills b JOIN consumers c ON b.consumer_id=c.consumer_id WHERE (c.full_name LIKE %s OR CAST(b.bill_id AS CHAR) LIKE %s) AND (%s='' OR b.payment_status=%s) ORDER BY b.bill_id DESC",('%'+search+'%','%'+search+'%',status,status))
+    consumers=get_rows("SELECT consumer_id,full_name FROM consumers ORDER BY full_name")
+    return render_template('bills.html',bills=bills,consumers=consumers,search=search,status=status)
 
 
-@app.route("/api/consumers/<int:consumer_id>", methods=["PUT"])
-def api_update_consumer(consumer_id):
-    if db.get_consumer(consumer_id) is None:
-        return jsonify({"error": "Consumer not found."}), 404
-    consumer = read_consumer(get_json(), is_new=False)
-    db.update_consumer(consumer_id, consumer)
-    return jsonify({"message": "Consumer %d updated." % consumer_id})
+@app.route('/bill/<int:bill_id>/delete',methods=['POST'])
+def bill_delete(bill_id):
+    run_sql("DELETE FROM bills WHERE bill_id=%s",(bill_id,)); flash('Bill deleted.'); return redirect(url_for('bills_page'))
 
 
-@app.route("/api/consumers/<int:consumer_id>", methods=["DELETE"])
-def api_delete_consumer(consumer_id):
-    if db.get_consumer(consumer_id) is None:
-        return jsonify({"error": "Consumer not found."}), 404
-    db.delete_consumer(consumer_id)
-    return jsonify({"message": "Consumer %d and all related records deleted." % consumer_id})
+@app.route('/payments',methods=['GET','POST'])
+def payments_page():
+    if request.method=='POST':
+        f=request.form
+        bill=get_rows("SELECT amount_due FROM bills WHERE bill_id=%s AND payment_status!='Paid'",(f['bill_id'],))
+        if bill:
+            run_sql("INSERT INTO payments (bill_id,payment_date,amount_paid,payment_mode,transaction_reference) VALUES (%s,%s,%s,%s,%s)",(f['bill_id'],date.today(),bill[0]['amount_due'],f['payment_mode'],f['transaction_reference']))
+            run_sql("UPDATE bills SET payment_status='Paid' WHERE bill_id=%s",(f['bill_id'],))
+            flash('Payment recorded and bill marked Paid.')
+        else: flash('Bill not found or already paid.','error')
+        return redirect(url_for('payments_page'))
+    payments=get_rows("SELECT p.*,b.consumer_id,c.full_name FROM payments p JOIN bills b ON p.bill_id=b.bill_id JOIN consumers c ON b.consumer_id=c.consumer_id ORDER BY p.payment_id DESC")
+    unpaid=get_rows("SELECT b.bill_id,b.consumer_id,c.full_name,b.amount_due FROM bills b JOIN consumers c ON b.consumer_id=c.consumer_id WHERE b.payment_status!='Paid' ORDER BY b.bill_id")
+    return render_template('payments.html',payments=payments,unpaid=unpaid)
 
 
-@app.route("/api/consumers/<int:consumer_id>/billing-info")
-def api_billing_info(consumer_id):
-    return jsonify(db.get_billing_info(consumer_id))
+@app.route('/complaints',methods=['GET','POST'])
+def complaints_page():
+    if request.method=='POST':
+        f=request.form
+        if f.get('action')=='update':
+            run_sql("UPDATE complaints SET complaint_status=%s,resolution_details=%s,resolution_date=IF(%s='Resolved',CURDATE(),NULL) WHERE complaint_id=%s",(f['complaint_status'],f.get('resolution_details',''),f['complaint_status'],f['complaint_id']))
+            flash('Complaint updated.')
+        else:
+            run_sql("INSERT INTO complaints (consumer_id,complaint_category,complaint_description,complaint_date) VALUES (%s,%s,%s,CURDATE())",(f['consumer_id'],f['complaint_category'],f['complaint_description']))
+            flash('Complaint registered.')
+        return redirect(url_for('complaints_page'))
+    complaints=get_rows("SELECT x.*,c.full_name FROM complaints x JOIN consumers c ON x.consumer_id=c.consumer_id ORDER BY x.complaint_id DESC")
+    consumers=get_rows("SELECT consumer_id,full_name FROM consumers ORDER BY full_name")
+    return render_template('complaints.html',complaints=complaints,consumers=consumers)
 
 
-# ===============================================================
-# API: bills
-# ===============================================================
-
-@app.route("/api/bills", methods=["GET"])
-def api_get_bills():
-    rows = db.get_bills(
-        request.args.get("search", "").strip(),
-        request.args.get("status", ""),
-        request.args.get("month", ""))
-    return jsonify(rows)
+@app.route('/complaint/<int:complaint_id>/delete',methods=['POST'])
+def complaint_delete(complaint_id):
+    run_sql("DELETE FROM complaints WHERE complaint_id=%s",(complaint_id,)); flash('Complaint deleted.'); return redirect(url_for('complaints_page'))
 
 
-@app.route("/api/bills/<int:bill_id>", methods=["GET"])
-def api_get_bill(bill_id):
-    bill = db.get_bill(bill_id)
-    if bill is None:
-        return jsonify({"error": "Bill ID %d does not exist." % bill_id}), 404
-    return jsonify(bill)
-
-
-@app.route("/api/bills", methods=["POST"])
-def api_add_bill():
-    data = get_json()
-    consumer_id = whole_number(data, "consumer_id", "Consumer ID")
-    billing_month = text(data, "billing_month")
-    if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", billing_month):
-        raise ValueError("Select a valid billing month.")
-    previous = text(data, "previous_reading") or "0"
-    if not previous.isdigit():
-        raise ValueError("Previous reading must be a whole number.")
-    current = whole_number(data, "current_reading", "Current reading")
-    new_id = db.add_bill(consumer_id, billing_month, int(previous), current)
-    return jsonify({"message": "Bill %d generated." % new_id, "id": new_id}), 201
-
-
-@app.route("/api/bills/<int:bill_id>", methods=["DELETE"])
-def api_delete_bill(bill_id):
-    if db.get_bill(bill_id) is None:
-        return jsonify({"error": "Bill not found."}), 404
-    db.delete_bill(bill_id)
-    return jsonify({"message": "Bill %d deleted." % bill_id})
-
-
-# ===============================================================
-# API: payments
-# ===============================================================
-
-@app.route("/api/payments", methods=["GET"])
-def api_get_payments():
-    rows = db.get_payments(request.args.get("search", "").strip(),
-                           request.args.get("mode", ""))
-    return jsonify(rows)
-
-
-@app.route("/api/payments", methods=["POST"])
-def api_add_payment():
-    data = get_json()
-    bill_id = whole_number(data, "bill_id", "Bill ID")
-    mode = text(data, "payment_mode")
-    if mode not in PAYMENT_MODES:
-        raise ValueError("Select a valid payment mode.")
-    try:
-        amount = float(text(data, "amount_paid"))
-    except ValueError:
-        raise ValueError("Amount paid must be a number.")
-    new_id = db.add_payment(bill_id, amount, mode, text(data, "transaction_reference"))
-    return jsonify({"message": "Payment %d recorded. Bill %d is now Paid." % (new_id, bill_id),
-                    "id": new_id}), 201
-
-
-# ===============================================================
-# API: complaints
-# ===============================================================
-
-@app.route("/api/complaints", methods=["GET"])
-def api_get_complaints():
-    rows = db.get_complaints(request.args.get("search", "").strip(),
-                             request.args.get("status", ""),
-                             request.args.get("category", ""))
-    return jsonify(rows)
-
-
-@app.route("/api/complaints", methods=["POST"])
-def api_add_complaint():
-    data = get_json()
-    consumer_id = whole_number(data, "consumer_id", "Consumer ID")
-    category = text(data, "complaint_category")
-    description = text(data, "complaint_description")
-    if category not in COMPLAINT_CATEGORIES:
-        raise ValueError("Select a valid complaint category.")
-    if len(description) < 10:
-        raise ValueError("Please describe the complaint in at least 10 characters.")
-    if db.get_consumer(consumer_id) is None:
-        raise ValueError("Consumer ID %d does not exist." % consumer_id)
-    new_id = db.add_complaint(consumer_id, category, description)
-    return jsonify({"message": "Complaint %d registered." % new_id, "id": new_id}), 201
-
-
-@app.route("/api/complaints/<int:complaint_id>", methods=["PUT"])
-def api_update_complaint(complaint_id):
-    data = get_json()
-    status = text(data, "complaint_status")
-    details = text(data, "resolution_details")
-    if status not in COMPLAINT_STATUSES:
-        raise ValueError("Select a valid complaint status.")
-    if status == "Resolved" and len(details) < 5:
-        raise ValueError("Enter the resolution details before marking a complaint as Resolved.")
-    db.update_complaint(complaint_id, status, details)
-    return jsonify({"message": "Complaint %d updated." % complaint_id})
-
-
-@app.route("/api/complaints/<int:complaint_id>", methods=["DELETE"])
-def api_delete_complaint(complaint_id):
-    db.delete_complaint(complaint_id)
-    return jsonify({"message": "Complaint %d deleted." % complaint_id})
-
-
-# ===============================================================
-# Run the app
-# ===============================================================
-
-if __name__ == "__main__":
-    try:
-        db.setup_database()      # creates the database the first time
-    except Exception as error:
-        print("\nCould not set up the database:", error)
-        print("Check that MySQL is running and the password in database.py is correct.")
-        raise SystemExit(1)
+if __name__ == '__main__':
     app.run(debug=True)
