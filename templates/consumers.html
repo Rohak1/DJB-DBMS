@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Consumers{% endblock %}
+{% block heading %}Consumers{% endblock %}
+{% block subheading %}Register, search and manage water consumers{% endblock %}
+{% block actions %}<button class="btn btn-primary" id="addBtn">+ Add consumer</button>{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+    <div class="search-box">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="search" id="search" placeholder="Search by ID, name, locality or phone">
+    </div>
+    <select id="fLocality"><option value="">All localities</option></select>
+    <select id="fStatus">
+        <option value="">All statuses</option>
+        {% for s in statuses %}<option>{{ s }}</option>{% endfor %}
+    </select>
+    <select id="fType">
+        <option value="">All connection types</option>
+        {% for t in types %}<option>{{ t }}</option>{% endfor %}
+    </select>
+    <button class="btn" id="clearBtn">Clear filters</button>
+    <span class="result-count" id="count"></span>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th><th>Consumer</th><th>Locality</th><th>Contact</th><th>Type</th>
+                <th>Meter no.</th><th>Connected on</th><th>Status</th><th></th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<!-- Add / edit consumer -->
+<div class="modal" id="consumerModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2 id="consumerModalTitle">Add consumer</h2>
+            <button class="modal-x" data-close="consumerModal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-error" id="consumerError" hidden></div>
+            <div class="form-grid">
+                <div class="field full"><label for="fName">Full name</label><input id="fName" maxlength="100"></div>
+                <div class="field full"><label for="fAddress">Address</label><input id="fAddress" maxlength="200"></div>
+                <div class="field"><label for="fLoc">Locality</label><input id="fLoc" list="localityList" maxlength="60"><datalist id="localityList"></datalist></div>
+                <div class="field"><label for="fPhone">Contact number</label><input id="fPhone" inputmode="numeric" maxlength="10"><div class="hint">10 digits</div></div>
+                <div class="field full"><label for="fEmail">Email (optional)</label><input id="fEmail" type="email" maxlength="100"></div>
+                <div class="field"><label for="fConnType">Connection type</label>
+                    <select id="fConnType">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></div>
+                <div class="field"><label for="fConnDate">Connection date</label><input id="fConnDate" type="date"></div>
+                <div class="field"><label for="fConnStatus">Connection status</label>
+                    <select id="fConnStatus">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></div>
+                <div class="field meter-field"><label for="fMeterType">Meter type</label>
+                    <select id="fMeterType">{% for m in meters %}<option>{{ m }}</option>{% endfor %}</select></div>
+                <div class="field full meter-field"><label for="fMeterNo">Meter number</label><input id="fMeterNo" maxlength="20" placeholder="e.g. DJB20260101"></div>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button class="btn" data-close="consumerModal">Cancel</button>
+            <button class="btn btn-primary" id="saveBtn">Save consumer</button>
+        </div>
+    </div>
+</div>
+
+<!-- Consumer details -->
+<div class="modal" id="detailModal">
+    <div class="modal-box wide">
+        <div class="modal-head">
+            <h2 id="detailTitle">Consumer details</h2>
+            <button class="modal-x" data-close="detailModal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="detailBody"></div>
+        <div class="modal-foot"><button class="btn" data-close="detailModal">Close</button></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/consumers.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Payments{% endblock %}
+{% block heading %}Payments{% endblock %}
+{% block subheading %}Payment history and bill payment{% endblock %}
+{% block actions %}<button class="btn btn-primary" id="addBtn">+ Register payment</button>{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+    <div class="search-box">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="search" id="search" placeholder="Search by Payment ID, Bill ID, Consumer ID or reference">
+    </div>
+    <select id="fMode">
+        <option value="">All payment modes</option>
+        {% for m in modes %}<option>{{ m }}</option>{% endfor %}
+    </select>
+    <button class="btn" id="clearBtn">Clear filters</button>
+    <span class="result-count" id="count"></span>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Payment</th><th>Bill</th><th>Consumer</th><th>Billing month</th>
+                <th>Paid on</th><th class="num">Amount paid</th><th>Mode</th><th>Reference</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<div class="modal" id="payModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2>Register payment</h2>
+            <button class="modal-x" data-close="payModal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-error" id="payError" hidden></div>
+            <div class="form-grid">
+                <div class="field full"><label for="pBill">Bill ID</label><input id="pBill" inputmode="numeric"></div>
+                <div class="info-box full" id="payInfo" style="grid-column:1/-1;margin-bottom:0">Enter a Bill ID to see the amount due.</div>
+                <div class="field"><label for="pAmount">Amount paid (&#8377;)</label><input id="pAmount" readonly></div>
+                <div class="field"><label for="pMode">Payment mode</label>
+                    <select id="pMode">{% for m in modes %}<option>{{ m }}</option>{% endfor %}</select></div>
+                <div class="field full"><label for="pRef">Transaction reference</label><input id="pRef" maxlength="40">
+                    <div class="hint">Optional. A reference number is generated if you leave this empty.</div></div>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button class="btn" data-close="payModal">Cancel</button>
+            <button class="btn btn-primary" id="saveBtn">Record payment</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/payments.js') }}"></script>
+{% endblock %}
