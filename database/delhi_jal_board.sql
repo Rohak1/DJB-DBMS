@@ -14,6 +14,7 @@ DROP TABLE IF EXISTS complaints;
 DROP TABLE IF EXISTS water_connections;
 DROP TABLE IF EXISTS consumers;
 
+-- Consumer master table: stores identity, address and connection classification.
 CREATE TABLE consumers (
     consumer_id       INT AUTO_INCREMENT PRIMARY KEY,
     full_name         VARCHAR(100) NOT NULL,
@@ -27,6 +28,7 @@ CREATE TABLE consumers (
     CONSTRAINT chk_contact CHECK (contact_number REGEXP '^[0-9]{10}$')
 );
 
+-- Meter/connection table: one water connection is linked to each consumer.
 CREATE TABLE water_connections (
     connection_id     INT AUTO_INCREMENT PRIMARY KEY,
     consumer_id       INT NOT NULL,
@@ -38,6 +40,7 @@ CREATE TABLE water_connections (
         ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+-- Billing table: stores meter readings, consumption, due amount and payment state.
 CREATE TABLE bills (
     bill_id                INT AUTO_INCREMENT PRIMARY KEY,
     consumer_id            INT NOT NULL,
@@ -57,6 +60,7 @@ CREATE TABLE bills (
         ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+-- Payments table: records the transaction used to settle a bill.
 CREATE TABLE payments (
     payment_id            INT AUTO_INCREMENT PRIMARY KEY,
     bill_id               INT NOT NULL,
@@ -68,6 +72,7 @@ CREATE TABLE payments (
         ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+-- Complaints table: tracks service issues through their resolution lifecycle.
 CREATE TABLE complaints (
     complaint_id          INT AUTO_INCREMENT PRIMARY KEY,
     consumer_id           INT NOT NULL,

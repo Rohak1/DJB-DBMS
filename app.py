@@ -9,10 +9,12 @@ app.secret_key = "djb-school-project"
 DB_CONFIG = {"host": "localhost", "user": "root", "password": "password", "database": "delhi_jal_board"}
 
 
+# Open a fresh MySQL connection for each database operation.
 def connect_db():
     return mysql.connector.connect(**DB_CONFIG)
 
 
+# Run a SELECT query and return rows as dictionaries for easy template access.
 def get_rows(sql, values=()):
     con = connect_db()
     cur = con.cursor(dictionary=True)
@@ -23,6 +25,7 @@ def get_rows(sql, values=()):
     return rows
 
 
+# Run an INSERT, UPDATE, or DELETE statement and commit the transaction.
 def run_sql(sql, values=()):
     con = connect_db()
     cur = con.cursor()
@@ -36,16 +39,69 @@ def run_sql(sql, values=()):
 
 @app.route('/')
 def index():
+    """Build the dashboard summary and chart datasets from live database records."""
     stats = {
         "consumers": get_rows("SELECT COUNT(*) AS n FROM consumers")[0]["n"],
         "bills": get_rows("SELECT COUNT(*) AS n FROM bills")[0]["n"],
         "pending": get_rows("SELECT COUNT(*) AS n FROM bills WHERE payment_status != 'Paid'")[0]["n"],
         "complaints": get_rows("SELECT COUNT(*) AS n FROM complaints WHERE complaint_status != 'Resolved'")[0]["n"]
     }
+
+    # Keep every known bill status in the chart, including statuses with zero records.
+    bill_status_rows = get_rows(
+        "SELECT payment_status, COUNT(*) AS total FROM bills GROUP BY payment_status"
+    )
+    bill_status_lookup = {row["payment_status"]: row["total"] for row in bill_status_rows}
+    bill_status = [
+        {"label": label, "total": bill_status_lookup.get(label, 0)}
+        for label in ("Paid", "Pending", "Overdue")
+    ]
+
+    # Group the most recent six calendar months; missing months display as zero.
+    monthly_rows = get_rows("""
+        SELECT billing_month, SUM(amount_due) AS billed,
+               SUM(CASE WHEN payment_status = 'Paid' THEN amount_due ELSE 0 END) AS collected
+        FROM bills
+        WHERE billing_month >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 5 MONTH), '%Y-%m')
+        GROUP BY billing_month
+        ORDER BY billing_month
+    """)
+    monthly_lookup = {row["billing_month"]: row for row in monthly_rows}
+    month_labels = []
+    monthly_billed = []
+    monthly_collected = []
+    current_month = date.today().replace(day=1)
+    for offset in range(5, -1, -1):
+        # Convert year/month to a linear month index for exact calendar arithmetic.
+        month_index = current_month.year * 12 + current_month.month - 1 - offset
+        year, zero_based_month = divmod(month_index, 12)
+        month_date = date(year, zero_based_month + 1, 1)
+        month_key = month_date.strftime("%Y-%m")
+        row = monthly_lookup.get(month_key, {})
+        month_labels.append(month_date.strftime("%b %Y"))
+        monthly_billed.append(float(row.get("billed") or 0))
+        monthly_collected.append(float(row.get("collected") or 0))
+
+    # Complaint status distribution provides a quick view of unresolved workload.
+    complaint_rows = get_rows(
+        "SELECT complaint_status, COUNT(*) AS total FROM complaints GROUP BY complaint_status"
+    )
+    complaint_lookup = {row["complaint_status"]: row["total"] for row in complaint_rows}
+    complaint_status = [
+        {"label": label, "total": complaint_lookup.get(label, 0)}
+        for label in ("Open", "In Progress", "Resolved")
+    ]
+
     recent = get_rows("SELECT b.bill_id, c.full_name, b.amount_due, b.payment_status FROM bills b JOIN consumers c ON b.consumer_id=c.consumer_id ORDER BY b.bill_id DESC LIMIT 6")
-    return render_template('index.html', stats=stats, recent=recent)
+    return render_template(
+        'index.html', stats=stats, recent=recent,
+        bill_status=bill_status, complaint_status=complaint_status,
+        month_labels=month_labels, monthly_billed=monthly_billed,
+        monthly_collected=monthly_collected
+    )
 
 
+# Consumer records: create a consumer with its meter, then support search/list views.
 @app.route('/consumers', methods=['GET', 'POST'])
 def consumers_page():
     if request.method == 'POST':
@@ -67,6 +123,7 @@ def consumers_page():
     return render_template('consumers.html', consumers=consumers, search=search)
 
 
+# Edit an existing consumer and synchronize the linked connection status.
 @app.route('/consumer/<int:consumer_id>', methods=['GET','POST'])
 def consumer_edit(consumer_id):
     if request.method == 'POST':
@@ -80,6 +137,7 @@ def consumer_edit(consumer_id):
     return render_template('consumer_edit.html', c=consumer[0])
 
 
+# Deleting a consumer also removes dependent rows through database cascades.
 @app.route('/consumer/<int:consumer_id>/delete', methods=['POST'])
 def consumer_delete(consumer_id):
     run_sql("DELETE FROM consumers WHERE consumer_id=%s",(consumer_id,))
@@ -87,6 +145,7 @@ def consumer_delete(consumer_id):
     return redirect(url_for('consumers_page'))
 
 
+# Bill generation applies the project's illustrative tariff to meter consumption.
 @app.route('/bills', methods=['GET','POST'])
 def bills_page():
     if request.method == 'POST':
@@ -109,11 +168,13 @@ def bills_page():
     return render_template('bills.html',bills=bills,consumers=consumers,search=search,status=status)
 
 
+# Remove a bill; related payment rows follow the SQL cascade rule.
 @app.route('/bill/<int:bill_id>/delete',methods=['POST'])
 def bill_delete(bill_id):
     run_sql("DELETE FROM bills WHERE bill_id=%s",(bill_id,)); flash('Bill deleted.'); return redirect(url_for('bills_page'))
 
 
+# Payment entry records the transaction and marks its bill as paid.
 @app.route('/payments',methods=['GET','POST'])
 def payments_page():
     if request.method=='POST':
@@ -130,6 +191,7 @@ def payments_page():
     return render_template('payments.html',payments=payments,unpaid=unpaid)
 
 
+# Complaint routes register new issues and update their resolution progress.
 @app.route('/complaints',methods=['GET','POST'])
 def complaints_page():
     if request.method=='POST':
@@ -146,6 +208,7 @@ def complaints_page():
     return render_template('complaints.html',complaints=complaints,consumers=consumers)
 
 
+# Remove a complaint from the register.
 @app.route('/complaint/<int:complaint_id>/delete',methods=['POST'])
 def complaint_delete(complaint_id):
     run_sql("DELETE FROM complaints WHERE complaint_id=%s",(complaint_id,)); flash('Complaint deleted.'); return redirect(url_for('complaints_page'))

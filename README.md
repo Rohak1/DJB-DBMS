@@ -30,8 +30,15 @@ python app.py
 
 Open `http://127.0.0.1:5000` in your browser.
 
+## Project structure
+- `app.py` – Flask routes, validation and database queries for each page.
+- `templates/` – Jinja page layouts and forms.
+- `static/css/style.css` – shared layout and responsive dashboard styling.
+- `static/js/script.js` – form confirmations and dashboard charts.
+- `database/delhi_jal_board.sql` – schema definitions and demonstration records.
+
 ## Main features
-- Dashboard with consumer, bill, unpaid-bill and complaint counts.
+- Dashboard with consumer, bill, unpaid-bill and complaint counts, plus billing and status charts.
 - Add, search, edit and delete consumers.
 - Generate bills using a simple fictional water tariff.
 - Record payments and mark the related bill as Paid.
