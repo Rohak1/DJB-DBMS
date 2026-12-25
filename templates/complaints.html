@@ -1,2 +1,144 @@
 <!-- Complaints page: register issues and manage their resolution status. -->
-{% extends 'base.html' %}{% block title %}Complaints{% endblock %}{% block heading %}Complaints{% endblock %}{% block subheading %}Register complaints and update their progress{% endblock %}{% block content %}<section class="panel"><h2>Register a complaint</h2><form method="post" class="form-grid"><div class="field"><label>Consumer</label><select name="consumer_id" required>{% for c in consumers %}<option value="{{ c.consumer_id }}">{{ c.consumer_id }} - {{ c.full_name }}</option>{% endfor %}</select></div><div class="field"><label>Category</label><select name="complaint_category">{% for x in ['Water Leakage','Low Pressure','Contaminated Water','No Water Supply','Billing Issue','Meter Problem','Other'] %}<option>{{ x }}</option>{% endfor %}</select></div><div class="field full"><label>Description</label><textarea name="complaint_description" required minlength="10"></textarea></div><div class="field"><button class="btn btn-primary">Submit complaint</button></div></form></section><section class="panel"><h2>Complaint records</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Consumer</th><th>Category</th><th>Description</th><th>Date</th><th>Status / Update</th><th></th></tr></thead><tbody>{% for x in complaints %}<tr><td>{{ x.complaint_id }}</td><td>{{ x.full_name }}</td><td>{{ x.complaint_category }}</td><td>{{ x.complaint_description }}</td><td>{{ x.complaint_date }}</td><td><form method="post"><input type="hidden" name="action" value="update"><input type="hidden" name="complaint_id" value="{{ x.complaint_id }}"><select name="complaint_status">{% for s in ['Open','In Progress','Resolved'] %}<option {% if x.complaint_status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select><input name="resolution_details" placeholder="Resolution details" value="{{ x.resolution_details or '' }}"><button class="btn">Update</button></form></td><td><form method="post" action="{{ url_for('complaint_delete',complaint_id=x.complaint_id) }}" data-confirm="Delete this complaint?"><button class="btn btn-danger">Delete</button></form></td></tr>{% else %}<tr><td colspan="7">No complaints found.</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}
+    Complaints
+{% endblock %}
+{% block heading %}
+    Complaints
+{% endblock %}
+{% block subheading %}
+    Register complaints and update their progress
+{% endblock %}
+{% block content %}
+    <!-- New service complaints are submitted through this form. -->
+    <section class="panel">
+        <h2>
+            Register a complaint
+        </h2>
+        <form method="post" class="form-grid">
+            <div class="field">
+                <label>
+                    Consumer
+                </label>
+                <select name="consumer_id" required>
+                    {% for c in consumers %}
+                        <option value="{{ c.consumer_id }}">
+                            {{ c.consumer_id }}
+                            -
+                            {{ c.full_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    Category
+                </label>
+                <select name="complaint_category">
+                    {% for x in ['Water Leakage','Low Pressure','Contaminated Water','No Water Supply','Billing Issue','Meter Problem','Other'] %}
+                        <option>
+                            {{ x }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field full">
+                <label>
+                    Description
+                </label>
+                <textarea name="complaint_description" required minlength="10">
+                </textarea>
+            </div>
+            <div class="field">
+                <button class="btn btn-primary">
+                    Submit complaint
+                </button>
+            </div>
+        </form>
+    </section>
+    <!-- Staff can review complaints and update their resolution status. -->
+    <section class="panel">
+        <h2>
+            Complaint records
+        </h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>
+                            ID
+                        </th>
+                        <th>
+                            Consumer
+                        </th>
+                        <th>
+                            Category
+                        </th>
+                        <th>
+                            Description
+                        </th>
+                        <th>
+                            Date
+                        </th>
+                        <th>
+                            Status / Update
+                        </th>
+                        <th>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for x in complaints %}
+                        <tr>
+                            <td>
+                                {{ x.complaint_id }}
+                            </td>
+                            <td>
+                                {{ x.full_name }}
+                            </td>
+                            <td>
+                                {{ x.complaint_category }}
+                            </td>
+                            <td>
+                                {{ x.complaint_description }}
+                            </td>
+                            <td>
+                                {{ x.complaint_date }}
+                            </td>
+                            <td>
+                                <form method="post">
+                                    <input type="hidden" name="action" value="update">
+                                    <input type="hidden" name="complaint_id" value="{{ x.complaint_id }}">
+                                    <select name="complaint_status">
+                                        {% for s in ['Open','In Progress','Resolved'] %}
+                                            <option {% if x.complaint_status==s %}selected{% endif %}>
+                                                {{ s }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <input name="resolution_details" placeholder="Resolution details" value="{{ x.resolution_details or '' }}">
+                                    <button class="btn">
+                                        Update
+                                    </button>
+                                </form>
+                            </td>
+                            <td>
+                                <form method="post" action="{{ url_for('complaint_delete',complaint_id=x.complaint_id) }}" data-confirm="Delete this complaint?">
+                                    <button class="btn btn-danger">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7">
+                                No complaints found.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

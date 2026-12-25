@@ -1,5 +1,83 @@
 <!-- Shared page shell: navigation, page heading, flash messages and shared scripts. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Dashboard{% endblock %} | Delhi Jal Board</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head><body>
-<aside class="sidebar"><a class="brand" href="{{ url_for('index') }}"><span><strong>Delhi Jal Board</strong><small>Consumer management</small></span></a><nav class="nav"><a href="{{ url_for('index') }}">Dashboard</a><a href="{{ url_for('consumers_page') }}">Consumers</a><a href="{{ url_for('bills_page') }}">Bills</a><a href="{{ url_for('payments_page') }}">Payments</a><a href="{{ url_for('complaints_page') }}">Complaints</a></nav><p class="sidebar-note">Class 12 Computer Science project<br>Python · Flask · MySQL</p></aside>
-<div class="main"><header class="topbar"><div><h1>{% block heading %}{% endblock %}</h1><p>{% block subheading %}{% endblock %}</p></div></header><main class="content">{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}{% block content %}{% endblock %}</main></div><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script src="{{ url_for('static',filename='js/script.js') }}"></script>
-</body></html>
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>
+            {% block title %}
+                Dashboard
+            {% endblock %}
+            | Delhi Jal Board
+        </title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    </head>
+    <body>
+        <!-- Main navigation stays consistent across every page. -->
+        <aside class="sidebar">
+            <a class="brand" href="{{ url_for('index') }}">
+                <span>
+                    <strong>
+                        Delhi Jal Board
+                    </strong>
+                    <small>
+                        Consumer management
+                    </small>
+                </span>
+            </a>
+            <nav class="nav">
+                <a href="{{ url_for('index') }}">
+                    Dashboard
+                </a>
+                <a href="{{ url_for('consumers_page') }}">
+                    Consumers
+                </a>
+                <a href="{{ url_for('bills_page') }}">
+                    Bills
+                </a>
+                <a href="{{ url_for('payments_page') }}">
+                    Payments
+                </a>
+                <a href="{{ url_for('complaints_page') }}">
+                    Complaints
+                </a>
+            </nav>
+            <p class="sidebar-note">
+                Class 12 Computer Science project
+                <br>
+                Python · Flask · MySQL
+            </p>
+        </aside>
+        <!-- Page-specific content is rendered inside this shared layout. -->
+        <div class="main">
+            <header class="topbar">
+                <div>
+                    <h1>
+                        {% block heading %}
+                        {% endblock %}
+                    </h1>
+                    <p>
+                        {% block subheading %}
+                        {% endblock %}
+                    </p>
+                </div>
+            </header>
+            <main class="content">
+                {% with messages=get_flashed_messages(with_categories=true) %}
+                    {% for category,message in messages %}
+                        <div class="notice {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endwith %}
+                {% block content %}
+                {% endblock %}
+            </main>
+        </div>
+        <!-- Load Chart.js for the dashboard visualizations and shared page scripts. -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js">
+        </script>
+        <script src="{{ url_for('static',filename='js/script.js') }}">
+        </script>
+    </body>
+</html>

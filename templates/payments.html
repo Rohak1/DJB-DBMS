@@ -1,2 +1,130 @@
 <!-- Payments page: record payments and review transaction history. -->
-{% extends 'base.html' %}{% block title %}Payments{% endblock %}{% block heading %}Payments{% endblock %}{% block subheading %}Record payments against unpaid bills{% endblock %}{% block content %}<section class="panel"><h2>Record a payment</h2><form method="post" class="form-grid"><div class="field"><label>Unpaid bill</label><select name="bill_id" required>{% for b in unpaid %}<option value="{{ b.bill_id }}">Bill {{ b.bill_id }} · {{ b.full_name }} · ₹{{ '%.2f'|format(b.amount_due) }}</option>{% endfor %}</select></div><div class="field"><label>Payment mode</label><select name="payment_mode">{% for x in ['UPI','Cash','Net Banking','Card','Cheque'] %}<option>{{ x }}</option>{% endfor %}</select></div><div class="field"><label>Transaction reference</label><input name="transaction_reference" required></div><div class="field"><button class="btn btn-primary">Record payment</button></div></form></section><section class="panel"><h2>Payment history</h2><div class="table-wrap"><table><thead><tr><th>Payment ID</th><th>Bill ID</th><th>Consumer</th><th>Date</th><th>Amount</th><th>Mode</th><th>Reference</th></tr></thead><tbody>{% for p in payments %}<tr><td>{{ p.payment_id }}</td><td>{{ p.bill_id }}</td><td>{{ p.full_name }}</td><td>{{ p.payment_date }}</td><td>₹{{ '%.2f'|format(p.amount_paid) }}</td><td>{{ p.payment_mode }}</td><td>{{ p.transaction_reference }}</td></tr>{% else %}<tr><td colspan="7">No payments recorded.</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}
+    Payments
+{% endblock %}
+{% block heading %}
+    Payments
+{% endblock %}
+{% block subheading %}
+    Record payments against unpaid bills
+{% endblock %}
+{% block content %}
+    <!-- Record a payment against one of the currently unpaid bills. -->
+    <section class="panel">
+        <h2>
+            Record a payment
+        </h2>
+        <form method="post" class="form-grid">
+            <div class="field">
+                <label>
+                    Unpaid bill
+                </label>
+                <select name="bill_id" required>
+                    {% for b in unpaid %}
+                        <option value="{{ b.bill_id }}">
+                            Bill
+                            {{ b.bill_id }}
+                            ·
+                            {{ b.full_name }}
+                            · ₹
+                            {{ '%.2f'|format(b.amount_due) }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    Payment mode
+                </label>
+                <select name="payment_mode">
+                    {% for x in ['UPI','Cash','Net Banking','Card','Cheque'] %}
+                        <option>
+                            {{ x }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    Transaction reference
+                </label>
+                <input name="transaction_reference" required>
+            </div>
+            <div class="field">
+                <button class="btn btn-primary">
+                    Record payment
+                </button>
+            </div>
+        </form>
+    </section>
+    <!-- Keep a readable history of payments already recorded. -->
+    <section class="panel">
+        <h2>
+            Payment history
+        </h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>
+                            Payment ID
+                        </th>
+                        <th>
+                            Bill ID
+                        </th>
+                        <th>
+                            Consumer
+                        </th>
+                        <th>
+                            Date
+                        </th>
+                        <th>
+                            Amount
+                        </th>
+                        <th>
+                            Mode
+                        </th>
+                        <th>
+                            Reference
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in payments %}
+                        <tr>
+                            <td>
+                                {{ p.payment_id }}
+                            </td>
+                            <td>
+                                {{ p.bill_id }}
+                            </td>
+                            <td>
+                                {{ p.full_name }}
+                            </td>
+                            <td>
+                                {{ p.payment_date }}
+                            </td>
+                            <td>
+                                ₹
+                                {{ '%.2f'|format(p.amount_paid) }}
+                            </td>
+                            <td>
+                                {{ p.payment_mode }}
+                            </td>
+                            <td>
+                                {{ p.transaction_reference }}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="7">
+                                No payments recorded.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

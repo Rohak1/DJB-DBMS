@@ -1,2 +1,64 @@
 <!-- Consumer edit form: update contact and water connection details. -->
-{% extends 'base.html' %}{% block title %}Edit Consumer{% endblock %}{% block heading %}Edit Consumer{% endblock %}{% block subheading %}Update consumer information{% endblock %}{% block content %}<section class="panel"><form method="post" class="form-grid">{% for field,label in [('full_name','Full name'),('address','Address'),('locality','Locality'),('contact_number','Contact number'),('email','Email')] %}<div class="field"><label>{{ label }}</label><input name="{{ field }}" value="{{ c[field] or '' }}" {% if field!='email' %}required{% endif %}></div>{% endfor %}<div class="field"><label>Connection type</label><select name="connection_type">{% for x in ['Domestic','Commercial','Industrial'] %}<option {% if c.connection_type==x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div><div class="field"><label>Connection date</label><input type="date" name="connection_date" value="{{ c.connection_date }}" required></div><div class="field"><label>Status</label><select name="connection_status">{% for x in ['Active','Inactive','Disconnected'] %}<option {% if c.connection_status==x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div><div class="field"><button class="btn btn-primary">Save changes</button> <a class="btn" href="{{ url_for('consumers_page') }}">Cancel</a></div></form></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}
+    Edit Consumer
+{% endblock %}
+{% block heading %}
+    Edit Consumer
+{% endblock %}
+{% block subheading %}
+    Update consumer information
+{% endblock %}
+{% block content %}
+    <!-- The form is pre-filled with the selected consumer’s current details. -->
+    <section class="panel">
+        <form method="post" class="form-grid">
+            {% for field,label in [('full_name','Full name'),('address','Address'),('locality','Locality'),('contact_number','Contact number'),('email','Email')] %}
+                <div class="field">
+                    <label>
+                        {{ label }}
+                    </label>
+                    <input name="{{ field }}" value="{{ c[field] or '' }}" {% if field!='email' %}required{% endif %}>
+                </div>
+            {% endfor %}
+            <div class="field">
+                <label>
+                    Connection type
+                </label>
+                <select name="connection_type">
+                    {% for x in ['Domestic','Commercial','Industrial'] %}
+                        <option {% if c.connection_type==x %}selected{% endif %}>
+                            {{ x }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label>
+                    Connection date
+                </label>
+                <input type="date" name="connection_date" value="{{ c.connection_date }}" required>
+            </div>
+            <div class="field">
+                <label>
+                    Status
+                </label>
+                <select name="connection_status">
+                    {% for x in ['Active','Inactive','Disconnected'] %}
+                        <option {% if c.connection_status==x %}selected{% endif %}>
+                            {{ x }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <button class="btn btn-primary">
+                    Save changes
+                </button>
+                <a class="btn" href="{{ url_for('consumers_page') }}">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </section>
+{% endblock %}
