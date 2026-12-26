@@ -1,0 +1,200 @@
+<!-- Login and signup page: the first page every visitor sees. It does not use base.html because there is no sidebar here. -->
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>
+            Login | Delhi Jal Board
+        </title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    </head>
+    <body>
+        <div class="auth-page">
+            <!-- Left side: short introduction to the website. -->
+            <section class="auth-side">
+                <span class="eyebrow">
+                    DELHI JAL BOARD
+                </span>
+                <h1>
+                    Your water account, in one place
+                </h1>
+                <p>
+                    Consumers can check their bills, pay online and register complaints. Board staff manage consumers, billing and complaints from the admin dashboard.
+                </p>
+                <ul>
+                    <li>
+                        View monthly bills and payment history
+                    </li>
+                    <li>
+                        Pay a bill in a few clicks
+                    </li>
+                    <li>
+                        Track the status of every complaint
+                    </li>
+                </ul>
+            </section>
+            <!-- Right side: the login / signup card. -->
+            <section class="auth-main">
+                <div class="auth-card">
+                    <div class="auth-tabs">
+                        <a href="{{ url_for('login') }}" class="{{ 'active' if tab != 'signup' }}">
+                            Log in
+                        </a>
+                        <a href="{{ url_for('login', tab='signup') }}" class="{{ 'active' if tab == 'signup' }}">
+                            Sign up
+                        </a>
+                    </div>
+                    {% with messages=get_flashed_messages(with_categories=true) %}
+                        {% for category,message in messages %}
+                            <div class="notice {{ category }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endwith %}
+                    {% if tab == 'signup' %}
+                        <!-- Signup: creates the consumer, the meter connection and the login account. -->
+                        <h2 class="auth-title">
+                            Create a consumer account
+                        </h2>
+                        <form method="post" action="{{ url_for('signup') }}" class="form-grid">
+                            <div class="field full">
+                                <label>
+                                    Full name
+                                </label>
+                                <input name="full_name" value="{{ form.get('full_name', '') }}" required>
+                                <small class="hint">
+                                    You will use this name to log in.
+                                </small>
+                            </div>
+                            <div class="field full">
+                                <label>
+                                    Address
+                                </label>
+                                <input name="address" value="{{ form.get('address', '') }}" required>
+                            </div>
+                            <div class="field">
+                                <label>
+                                    Locality
+                                </label>
+                                <input name="locality" value="{{ form.get('locality', '') }}" placeholder="e.g. Dwarka" required>
+                            </div>
+                            <div class="field">
+                                <label>
+                                    Contact number
+                                </label>
+                                <input name="contact_number" value="{{ form.get('contact_number', '') }}" maxlength="10" minlength="10" required>
+                            </div>
+                            <div class="field full">
+                                <label>
+                                    Email (optional)
+                                </label>
+                                <input type="email" name="email" value="{{ form.get('email', '') }}">
+                            </div>
+                            <div class="field">
+                                <label>
+                                    Connection type
+                                </label>
+                                <select name="connection_type">
+                                    {% for x in ['Domestic', 'Commercial', 'Industrial'] %}
+                                        <option {{ 'selected' if form.get('connection_type') == x }}>
+                                            {{ x }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>
+                                    Meter type
+                                </label>
+                                <select name="meter_type">
+                                    {% for x in ['Mechanical', 'Digital', 'Smart'] %}
+                                        <option {{ 'selected' if form.get('meter_type') == x }}>
+                                            {{ x }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="field full">
+                                <label>
+                                    Meter number
+                                </label>
+                                <input name="meter_number" value="{{ form.get('meter_number', '') }}" placeholder="Printed on your water meter" required>
+                            </div>
+                            <div class="field">
+                                <label>
+                                    Password
+                                </label>
+                                <input type="password" name="password" minlength="6" maxlength="50" required>
+                            </div>
+                            <div class="field">
+                                <label>
+                                    Confirm password
+                                </label>
+                                <input type="password" name="confirm_password" minlength="6" maxlength="50" required>
+                            </div>
+                            <div class="field full">
+                                <button class="btn btn-primary btn-block">
+                                    Create account
+                                </button>
+                            </div>
+                        </form>
+                        <p class="auth-switch">
+                            Already registered?
+                            <a href="{{ url_for('login') }}">
+                                Log in
+                            </a>
+                        </p>
+                    {% else %}
+                        <!-- Login: the same form is used by consumers and the admin. -->
+                        <h2 class="auth-title">
+                            Welcome back
+                        </h2>
+                        <form method="post" action="{{ url_for('login') }}" class="auth-form">
+                            <div class="field">
+                                <label>
+                                    Log in as
+                                </label>
+                                <div class="role-choice">
+                                    <label>
+                                        <input type="radio" name="role" value="consumer" {{ 'checked' if role != 'admin' }}>
+                                        <span>
+                                            Consumer
+                                        </span>
+                                    </label>
+                                    <label>
+                                        <input type="radio" name="role" value="admin" {{ 'checked' if role == 'admin' }}>
+                                        <span>
+                                            Admin
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>
+                                    Name
+                                </label>
+                                <input name="username" autocomplete="username" required>
+                            </div>
+                            <div class="field">
+                                <label>
+                                    Password
+                                </label>
+                                <input type="password" name="password" autocomplete="current-password" required>
+                            </div>
+                            <button class="btn btn-primary btn-block">
+                                Log in
+                            </button>
+                        </form>
+                        <p class="auth-switch">
+                            New consumer?
+                            <a href="{{ url_for('login', tab='signup') }}">
+                                Create an account
+                            </a>
+                        </p>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+    </body>
+</html>

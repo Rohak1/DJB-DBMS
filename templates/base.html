@@ -26,22 +26,51 @@
                 </span>
             </a>
             <nav class="nav">
-                <a href="{{ url_for('index') }}">
-                    Dashboard
-                </a>
-                <a href="{{ url_for('consumers_page') }}">
-                    Consumers
-                </a>
-                <a href="{{ url_for('bills_page') }}">
-                    Bills
-                </a>
-                <a href="{{ url_for('payments_page') }}">
-                    Payments
-                </a>
-                <a href="{{ url_for('complaints_page') }}">
-                    Complaints
-                </a>
+                {% if session.role == 'admin' %}
+                    <!-- Admin menu (the original links) -->
+                    <a href="{{ url_for('index') }}">
+                        Dashboard
+                    </a>
+                    <a href="{{ url_for('consumers_page') }}">
+                        Consumers
+                    </a>
+                    <a href="{{ url_for('bills_page') }}">
+                        Bills
+                    </a>
+                    <a href="{{ url_for('payments_page') }}">
+                        Payments
+                    </a>
+                    <a href="{{ url_for('complaints_page') }}">
+                        Complaints
+                    </a>
+                {% else %}
+                    <!-- Consumer menu -->
+                    <a href="{{ url_for('portal_home') }}">
+                        My Account
+                    </a>
+                    <a href="{{ url_for('portal_bills') }}">
+                        My Bills
+                    </a>
+                    <a href="{{ url_for('portal_complaints') }}">
+                        My Complaints
+                    </a>
+                {% endif %}
             </nav>
+            <!-- Shows who is logged in, with the logout link. -->
+            <div class="sidebar-user">
+                <small>
+                    Signed in as
+                </small>
+                <strong>
+                    {{ session.name }}
+                </strong>
+                <small>
+                    {{ 'Administrator' if session.role == 'admin' else 'Consumer' }}
+                </small>
+                <a href="{{ url_for('logout') }}">
+                    Log out
+                </a>
+            </div>
             <p class="sidebar-note">
                 Class 12 Computer Science project
                 <br>

@@ -1,0 +1,222 @@
+<!-- Consumer home page: account details, billing summary and bills waiting for payment. -->
+{% extends 'base.html' %}
+{% block title %}
+    My Account
+{% endblock %}
+{% block heading %}
+    My Account
+{% endblock %}
+{% block subheading %}
+    Welcome, {{ consumer.full_name }}
+{% endblock %}
+{% block content %}
+    <!-- Four quick numbers about this consumer only. -->
+    <div class="stats-grid">
+        <article class="stat-card">
+            <span class="stat-icon blue-icon">
+                ▤
+            </span>
+            <div>
+                <span class="stat-label">
+                    Total bills
+                </span>
+                <strong>
+                    {{ summary.bills }}
+                </strong>
+                <small>
+                    Bills generated for you
+                </small>
+            </div>
+        </article>
+        <article class="stat-card">
+            <span class="stat-icon amber-icon">
+                ◷
+            </span>
+            <div>
+                <span class="stat-label">
+                    Unpaid bills
+                </span>
+                <strong>
+                    {{ summary.unpaid }}
+                </strong>
+                <small>
+                    Waiting for payment
+                </small>
+            </div>
+        </article>
+        <article class="stat-card">
+            <span class="stat-icon red-icon">
+                ₹
+            </span>
+            <div>
+                <span class="stat-label">
+                    Amount due
+                </span>
+                <strong>
+                    ₹{{ '%.2f'|format(summary.due) }}
+                </strong>
+                <small>
+                    Total outstanding
+                </small>
+            </div>
+        </article>
+        <article class="stat-card">
+            <span class="stat-icon purple-icon">
+                !
+            </span>
+            <div>
+                <span class="stat-label">
+                    Open complaints
+                </span>
+                <strong>
+                    {{ summary.complaints }}
+                </strong>
+                <small>
+                    Not resolved yet
+                </small>
+            </div>
+        </article>
+    </div>
+    <!-- Details saved when the account was created. -->
+    <section class="panel">
+        <h2>
+            Account details
+        </h2>
+        <dl class="detail-grid">
+            <div>
+                <dt>
+                    Consumer ID
+                </dt>
+                <dd>
+                    {{ consumer.consumer_id }}
+                </dd>
+            </div>
+            <div>
+                <dt>
+                    Name
+                </dt>
+                <dd>
+                    {{ consumer.full_name }}
+                </dd>
+            </div>
+            <div>
+                <dt>
+                    Address
+                </dt>
+                <dd>
+                    {{ consumer.address }}, {{ consumer.locality }}
+                </dd>
+            </div>
+            <div>
+                <dt>
+                    Contact
+                </dt>
+                <dd>
+                    {{ consumer.contact_number }}
+                    {% if consumer.email %}
+                        · {{ consumer.email }}
+                    {% endif %}
+                </dd>
+            </div>
+            <div>
+                <dt>
+                    Connection type
+                </dt>
+                <dd>
+                    {{ consumer.connection_type }}
+                </dd>
+            </div>
+            <div>
+                <dt>
+                    Meter
+                </dt>
+                <dd>
+                    {{ consumer.meter_number }} ({{ consumer.meter_type }})
+                </dd>
+            </div>
+            <div>
+                <dt>
+                    Connected since
+                </dt>
+                <dd>
+                    {{ consumer.connection_date }}
+                </dd>
+            </div>
+            <div>
+                <dt>
+                    Connection status
+                </dt>
+                <dd>
+                    <span class="badge badge-{{ consumer.connection_status|lower }}">
+                        {{ consumer.connection_status }}
+                    </span>
+                </dd>
+            </div>
+        </dl>
+    </section>
+    <!-- Only bills that still need to be paid are listed here. -->
+    <section class="panel">
+        <h2>
+            Bills waiting for payment
+        </h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>
+                            Bill ID
+                        </th>
+                        <th>
+                            Month
+                        </th>
+                        <th>
+                            Amount
+                        </th>
+                        <th>
+                            Due date
+                        </th>
+                        <th>
+                            Status
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in unpaid %}
+                        <tr>
+                            <td>
+                                {{ b.bill_id }}
+                            </td>
+                            <td>
+                                {{ b.billing_month }}
+                            </td>
+                            <td>
+                                ₹{{ '%.2f'|format(b.amount_due) }}
+                            </td>
+                            <td>
+                                {{ b.due_date }}
+                            </td>
+                            <td>
+                                <span class="badge badge-{{ b.payment_status|lower }}">
+                                    {{ b.payment_status }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="5">
+                                You have no unpaid bills.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if unpaid %}
+            <p class="panel-link">
+                <a class="btn btn-primary" href="{{ url_for('portal_bills') }}">
+                    Go to My Bills to pay
+                </a>
+            </p>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -1,0 +1,113 @@
+<!-- Consumer complaints page: register a complaint and follow its progress. -->
+{% extends 'base.html' %}
+{% block title %}
+    My Complaints
+{% endblock %}
+{% block heading %}
+    My Complaints
+{% endblock %}
+{% block subheading %}
+    Report a problem and track its status
+{% endblock %}
+{% block content %}
+    <section class="panel">
+        <h2>
+            Register a complaint
+        </h2>
+        <form method="post" class="form-grid">
+            <div class="field">
+                <label>
+                    Category
+                </label>
+                <select name="complaint_category">
+                    {% for x in categories %}
+                        <option>
+                            {{ x }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field full">
+                <label>
+                    Describe the problem
+                </label>
+                <textarea name="complaint_description" maxlength="300" minlength="10" required></textarea>
+            </div>
+            <div class="field">
+                <button class="btn btn-primary">
+                    Submit complaint
+                </button>
+            </div>
+        </form>
+    </section>
+    <section class="panel">
+        <h2>
+            My complaints
+        </h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>
+                            ID
+                        </th>
+                        <th>
+                            Category
+                        </th>
+                        <th>
+                            Description
+                        </th>
+                        <th>
+                            Date
+                        </th>
+                        <th>
+                            Status
+                        </th>
+                        <th>
+                            Resolution
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for x in complaints %}
+                        <tr>
+                            <td>
+                                {{ x.complaint_id }}
+                            </td>
+                            <td>
+                                {{ x.complaint_category }}
+                            </td>
+                            <td>
+                                {{ x.complaint_description }}
+                            </td>
+                            <td>
+                                {{ x.complaint_date }}
+                            </td>
+                            <td>
+                                <span class="badge badge-{{ x.complaint_status|lower|replace(' ', '-') }}">
+                                    {{ x.complaint_status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if x.complaint_status == 'Resolved' %}
+                                    {{ x.resolution_details }}
+                                    <small>
+                                        Resolved on {{ x.resolution_date }}
+                                    </small>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6">
+                                You have not registered any complaints.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

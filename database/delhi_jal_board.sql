@@ -8,6 +8,7 @@
 CREATE DATABASE IF NOT EXISTS delhi_jal_board;
 USE delhi_jal_board;
 
+DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS bills;
 DROP TABLE IF EXISTS complaints;
@@ -288,3 +289,26 @@ INSERT INTO complaints (consumer_id, complaint_category, complaint_description, 
 (20, 'Meter Problem', 'Meter reading looks stuck for the last three weeks.', '2026-12-14', 'Open', NULL, NULL),
 (25, 'No Water Supply', 'No water in the morning slot since Monday.', '2026-12-16', 'In Progress', NULL, NULL),
 (8, 'Other', 'Need a duplicate copy of the November bill.', '2026-12-03', 'Resolved', '2026-12-04', 'Bill copy sent to the registered e-mail.');
+
+-- ------------------------------------------------------------
+-- Login accounts: one row per person who can log in.
+-- The password is stored as plain text and compared directly.
+-- The admin has no consumer record, so consumer_id is NULL for the admin.
+-- ------------------------------------------------------------
+CREATE TABLE users (
+    user_id     INT AUTO_INCREMENT PRIMARY KEY,
+    username    VARCHAR(100) NOT NULL UNIQUE,
+    password    VARCHAR(50)  NOT NULL,
+    role        ENUM('admin','consumer') NOT NULL DEFAULT 'consumer',
+    consumer_id INT NULL UNIQUE,
+    FOREIGN KEY (consumer_id) REFERENCES consumers(consumer_id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- The admin account. Login: admin / admin123
+INSERT INTO users (username, password, role, consumer_id)
+VALUES ('admin', 'admin123', 'admin', NULL);
+
+-- Every sample consumer gets a login: their full name + the password consumer123
+INSERT INTO users (username, password, role, consumer_id)
+SELECT full_name, 'consumer123', 'consumer', consumer_id FROM consumers;
